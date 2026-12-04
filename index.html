@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>ASTRA IMPERII · 帝国核聚变星契证书</title>
+<style>
+  :root {
+    --bg: #090705;
+    --panel: #140f0a;
+    --gold: #f5d06b;
+    --brass: #b68e3e;
+    --brass-dk: #4c381a;
+    --plasma: #3af2ff;
+    --reactor: #ff842a;
+    --marble: #e8dec8;
+    --muted: #9c8862;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px;
+    background: radial-gradient(circle at 50% 0%, #172026 0%, #090705 62%);
+    color: var(--marble);
+    font-family: "Noto Serif SC", "Songti SC", "PingFang SC", "Microsoft YaHei", serif;
+    text-align: center;
+    min-height: 100vh;
+  }
+  .shell {
+    max-width: 1020px; margin: 0 auto;
+    background: var(--panel);
+    border: 2px solid var(--brass);
+    padding: 14px;
+    box-shadow: 0 0 32px rgba(58, 242, 255, 0.14), inset 0 0 0 1px rgba(58, 242, 255, 0.18);
+  }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    border-bottom: 1px solid var(--brass-dk); padding-bottom: 8px; margin-bottom: 12px;
+  }
+  .brand { color: var(--gold); font-size: 18px; letter-spacing: 2px; font-weight: bold; }
+  .serial { color: var(--plasma); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .poster-wrap {
+    position: relative; margin: 0 auto; width: 100%;
+    border: 2px solid var(--gold); background: #0b0806;
+  }
+  #posterImg {
+    width: 100%; height: auto; display: block;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  .actions {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+    margin: 14px 0 8px;
+  }
+  .btn {
+    cursor: pointer; border: 1px solid var(--plasma);
+    background: linear-gradient(180deg, #165e6d, #0d3a44);
+    color: #fff; font-size: 15px; padding: 10px 18px; border-radius: 2px;
+    text-decoration: none; font-family: inherit;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 0 12px rgba(58, 242, 255, 0.45); }
+  .btn.gold {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #745318, #46310c);
+    color: #ffefbf;
+  }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .bio-mobile {
+    display: none; text-align: left; margin-top: 12px; padding: 12px;
+    background: #0e0a07; border: 1px solid var(--brass-dk); line-height: 1.65; font-size: 14px;
+  }
+  .bio-mobile b { color: var(--gold); }
+  .gallery-box {
+    margin-top: 16px; border-top: 1px solid var(--brass-dk); padding-top: 12px; text-align: left;
+  }
+  .gallery-title { color: var(--gold); font-size: 15px; margin-bottom: 8px; }
+  .gallery-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px;
+  }
+  .g-card {
+    background: #0e0a07; border: 1px solid var(--brass-dk); padding: 6px;
+    text-align: center; cursor: pointer; text-decoration: none; color: var(--marble);
+  }
+  .g-card:hover { border-color: var(--plasma); }
+  .g-card img { width: 100%; image-rendering: pixelated; display: block; border: 1px solid #2b2010; }
+  .g-card .gn { color: var(--gold); font-size: 13px; margin-top: 4px; }
+  .g-card .gc { color: var(--plasma); font-size: 11px; }
+  @media (max-width: 640px) {
+    body { padding: 8px; }
+    .shell { padding: 10px; }
+    .brand { font-size: 15px; }
+    .bio-mobile { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top-bar">
+    <div class="brand">✦ S.P.Q.R. · 帝国核聚变星契 ✦</div>
+    <div class="serial" id="topSerial">NO. SPQR-MMXXVI-0001</div>
+  </div>
+
+  <div class="poster-wrap">
+    <img id="posterImg" alt="帝国核聚变星契像素大图">
+  </div>
+
+  <div class="actions">
+    <a class="btn" id="dlBtn" download="star_deed.png">⬇ 保存高清像素大图 (PNG)</a>
+    <button class="btn gold" id="randBtn" type="button">🎲 随机巡游一颗星</button>
+  </div>
+  <div class="hint">微信/手机浏览器可直接「长按上方大图」保存到相册 · 离线生成永不失效</div>
+
+  <div class="bio-mobile" id="mobileBio"></div>
+  <div class="gallery-box" id="galleryBox" style="display:none;">
+    <div class="gallery-title" id="galleryTitle">♛ 帝国星域收藏馆</div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+</div>
+
+<canvas id="workCanvas" width="1080" height="704" style="display:none;"></canvas>
+
+<script>
+const CATALOG = {"SOL":{"cn":"太阳","latin":"SOL INVICTUS","kind":"SOL","spec":"G","mag":-26.7,"dist":"1.000 AU","cls":"恒星","con":"黄道星区","ra":"实时黄道","dec":"±23.4°","lore":"无敌太阳神 · 每秒聚变六亿吨氢的恒星熔炉"},"LUNA":{"cn":"月球","latin":"LUNA","kind":"LUNA","spec":"A","mag":-12.6,"dist":"384,400 km","cls":"卫星","con":"地月轨道","ra":"实时轨道","dec":"±28.5°","lore":"帝国近地潮汐守望者 · 阴晴圆缺永恒计时钟"},"MERCURIUS":{"cn":"水星","latin":"MERCURIUS","kind":"PLANET","spec":"A","mag":-0.4,"dist":"0.39 AU","cls":"行星","con":"黄道星区","ra":"内轨行星","dec":"黄道带","lore":"墨丘利信使 · 最靠近聚变太阳的内行星"},"VENUS":{"cn":"金星","latin":"VENUS","kind":"PLANET","spec":"F","mag":-4.1,"dist":"0.72 AU","cls":"行星","con":"黄道星区","ra":"内轨行星","dec":"黄道带","lore":"启明与长庚 · 维纳斯炽热云海行星"},"MARS":{"cn":"火星","latin":"MARS","kind":"PLANET","spec":"M","mag":-0.5,"dist":"1.52 AU","cls":"行星","con":"黄道星区","ra":"外轨行星","dec":"黄道带","lore":"战神马尔斯 · 红色军团边境行星"},"IUPPITER":{"cn":"木星","latin":"IUPPITER","kind":"PLANET","spec":"K","mag":-2.3,"dist":"5.20 AU","cls":"行星","con":"黄道星区","ra":"外轨行星","dec":"黄道带","lore":"众神之王朱庇特 · 太阳系最大气态巨星"},"SATURNUS":{"cn":"土星","latin":"SATURNUS","kind":"PLANET","spec":"G","mag":0.4,"dist":"9.55 AU","cls":"行星","con":"黄道星区","ra":"外轨行星","dec":"黄道带","lore":"光环巨神萨图尔努斯 · 冰环环绕之王"},"CSS":{"cn":"天宫空间站","latin":"CSS","kind":"SAT","spec":"B","mag":-1.5,"dist":"400 km LEO","cls":"空间站","con":"近地轨道","ra":"92分钟/圈","dec":"倾角42°~52°","lore":"中国载人空间站 · 400km近地轨道聚变前哨"},"ISS":{"cn":"国际空间站","latin":"ISS","kind":"SAT","spec":"B","mag":-1.5,"dist":"400 km LEO","cls":"空间站","con":"近地轨道","ra":"92分钟/圈","dec":"倾角42°~52°","lore":"人类最大在轨空间实验室 · 肉眼极亮过境"},"HST":{"cn":"哈勃望远镜","latin":"HST","kind":"SAT","spec":"B","mag":-1.5,"dist":"400 km LEO","cls":"空间站","con":"近地轨道","ra":"92分钟/圈","dec":"倾角42°~52°","lore":"轨道深空光学巨眼 · 540km高倾角巡天"},"M31":{"cn":"仙女座大星系","latin":"M31 Andromeda","kind":"DSO","spec":"B","mag":3.4,"dist":"250万光年","cls":"星系","con":"深空天体","ra":"00h42m","dec":"+41°16'","lore":"本星系群最大旋涡邻居 · 肉眼最远天体"},"M42":{"cn":"猎户座大星云","latin":"M42 Orionis","kind":"DSO","spec":"B","mag":4.0,"dist":"1,344光年","cls":"星云","con":"深空天体","ra":"05h35m","dec":"-05°23'","lore":"活跃的恒星核聚变育婴室"},"M45":{"cn":"昴星团","latin":"M45 Pleiades","kind":"DSO","spec":"B","mag":1.6,"dist":"444光年","cls":"疏散团","con":"深空天体","ra":"03h46m","dec":"+24°07'","lore":"七姊妹蓝色炽热年轻恒星群"},"M13":{"cn":"武仙座球状星团","latin":"M13 Hercules","kind":"DSO","spec":"B","mag":5.8,"dist":"2.2万光年","cls":"球状团","con":"深空天体","ra":"16h41m","dec":"+36°27'","lore":"三十万颗古老恒星聚集的引力核心"},"M1":{"cn":"蟹状星云","latin":"M1 Cancri","kind":"DSO","spec":"B","mag":8.4,"dist":"6,500光年","cls":"超新星","con":"深空天体","ra":"05h34m","dec":"+22°00'","lore":"公元1054年客星爆发遗迹与脉冲星"},"M8":{"cn":"礁湖星云","latin":"M8 Laguna","kind":"DSO","spec":"B","mag":6.0,"dist":"4,100光年","cls":"星云","con":"深空天体","ra":"18h03m","dec":"-24°22'","lore":"银心方向巨大的电离氢发射星云"},"M44":{"cn":"鬼星团","latin":"M44 Praesepe","kind":"DSO","spec":"B","mag":3.7,"dist":"577光年","cls":"疏散团","con":"深空天体","ra":"08h40m","dec":"+19°40'","lore":"古称积尸气 · 蜂巢疏散星团"},"M57":{"cn":"环状星云","latin":"M57 Annulus","kind":"DSO","spec":"B","mag":8.8,"dist":"2,570光年","cls":"行星云","con":"深空天体","ra":"18h53m","dec":"+33°01'","lore":"垂死恒星抛射出的等离子光环"},"NGC869":{"cn":"英仙座双星团","latin":"Double Cluster","kind":"DSO","spec":"B","mag":3.7,"dist":"7,500光年","cls":"疏散团","con":"深空天体","ra":"02h19m","dec":"+57°07'","lore":"银河英仙臂中的孪生超巨星团"},"M22":{"cn":"人马座球状星团","latin":"M22 Sagittarii","kind":"DSO","spec":"B","mag":5.1,"dist":"1.06万光年","cls":"球状团","con":"深空天体","ra":"18h36m","dec":"-23°54'","lore":"银河核球前方最明亮的球状星团"},"alp_ori":{"cn":"参宿四","latin":"Betelgeuse","kind":"STAR","spec":"M","mag":0.42,"dist":"548光年","cls":"M型恒星","con":"猎户座","ra":"05h55m","dec":"+07°24'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"bet_ori":{"cn":"参宿七","latin":"Rigel","kind":"STAR","spec":"B","mag":0.13,"dist":"863光年","cls":"B型恒星","con":"猎户座","ra":"05h14m","dec":"-08°12'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"gam_ori":{"cn":"参宿五","latin":"Bellatrix","kind":"STAR","spec":"B","mag":1.64,"dist":"250光年","cls":"B型恒星","con":"猎户座","ra":"05h25m","dec":"+06°20'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"del_ori":{"cn":"参宿三","latin":"Mintaka","kind":"STAR","spec":"O","mag":2.23,"dist":"1200光年","cls":"O型恒星","con":"猎户座","ra":"05h32m","dec":"-00°17'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"eps_ori":{"cn":"参宿二","latin":"Alnilam","kind":"STAR","spec":"B","mag":1.69,"dist":"2000光年","cls":"B型恒星","con":"猎户座","ra":"05h36m","dec":"-01°12'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"zet_ori":{"cn":"参宿一","latin":"Alnitak","kind":"STAR","spec":"O","mag":1.77,"dist":"1260光年","cls":"O型恒星","con":"猎户座","ra":"05h40m","dec":"-01°56'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"kap_ori":{"cn":"参宿六","latin":"Saiph","kind":"STAR","spec":"B","mag":2.09,"dist":"650光年","cls":"B型恒星","con":"猎户座","ra":"05h47m","dec":"-09°40'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"lam_ori":{"cn":"觜宿一","latin":"Meissa","kind":"STAR","spec":"O","mag":3.33,"dist":"1100光年","cls":"O型恒星","con":"猎户座","ra":"05h35m","dec":"+09°56'","lore":"天穹猎手 · 内含 M42 恒星聚变星云"},"alp_cma":{"cn":"天狼星","latin":"Sirius","kind":"STAR","spec":"A","mag":-1.46,"dist":"8.6光年","cls":"A型恒星","con":"大犬座","ra":"06h45m","dec":"-16°42'","lore":"天狼主座 · 全天最亮恒星所在地"},"bet_cma":{"cn":"军市一","latin":"Mirzam","kind":"STAR","spec":"B","mag":1.98,"dist":"500光年","cls":"B型恒星","con":"大犬座","ra":"06h22m","dec":"-17°57'","lore":"天狼主座 · 全天最亮恒星所在地"},"del_cma":{"cn":"弧矢一","latin":"Wezen","kind":"STAR","spec":"F","mag":1.83,"dist":"1600光年","cls":"F型恒星","con":"大犬座","ra":"07h08m","dec":"-26°23'","lore":"天狼主座 · 全天最亮恒星所在地"},"eps_cma":{"cn":"弧矢七","latin":"Adhara","kind":"STAR","spec":"B","mag":1.5,"dist":"430光年","cls":"B型恒星","con":"大犬座","ra":"06h58m","dec":"-28°58'","lore":"天狼主座 · 全天最亮恒星所在地"},"eta_cma":{"cn":"弧矢二","latin":"Aludra","kind":"STAR","spec":"B","mag":2.45,"dist":"2000光年","cls":"B型恒星","con":"大犬座","ra":"07h24m","dec":"-29°18'","lore":"天狼主座 · 全天最亮恒星所在地"},"gam_cma":{"cn":"天狼增四","latin":"Muliphein","kind":"STAR","spec":"B","mag":4.11,"dist":"440光年","cls":"B型恒星","con":"大犬座","ra":"07h03m","dec":"-15°37'","lore":"天狼主座 · 全天最亮恒星所在地"},"alp_cmi":{"cn":"南河三","latin":"Procyon","kind":"STAR","spec":"F","mag":0.34,"dist":"11.5光年","cls":"F型恒星","con":"小犬座","ra":"07h39m","dec":"+05°13'","lore":"南河三主座 · 冬季大三角东锚点"},"bet_cmi":{"cn":"南河二","latin":"Gomeisa","kind":"STAR","spec":"B","mag":2.89,"dist":"162光年","cls":"B型恒星","con":"小犬座","ra":"07h27m","dec":"+08°17'","lore":"南河三主座 · 冬季大三角东锚点"},"alp_uma":{"cn":"天枢","latin":"Dubhe","kind":"STAR","spec":"K","mag":1.79,"dist":"123光年","cls":"K型恒星","con":"大熊座","ra":"11h03m","dec":"+61°45'","lore":"北斗七星 · 帝国北方航向基准"},"bet_uma":{"cn":"天璇","latin":"Merak","kind":"STAR","spec":"A","mag":2.37,"dist":"79光年","cls":"A型恒星","con":"大熊座","ra":"11h01m","dec":"+56°22'","lore":"北斗七星 · 帝国北方航向基准"},"gam_uma":{"cn":"天玑","latin":"Phecda","kind":"STAR","spec":"A","mag":2.44,"dist":"83光年","cls":"A型恒星","con":"大熊座","ra":"11h53m","dec":"+53°41'","lore":"北斗七星 · 帝国北方航向基准"},"del_uma":{"cn":"天权","latin":"Megrez","kind":"STAR","spec":"A","mag":3.31,"dist":"81光年","cls":"A型恒星","con":"大熊座","ra":"12h15m","dec":"+57°01'","lore":"北斗七星 · 帝国北方航向基准"},"eps_uma":{"cn":"玉衡","latin":"Alioth","kind":"STAR","spec":"A","mag":1.77,"dist":"82光年","cls":"A型恒星","con":"大熊座","ra":"12h54m","dec":"+55°57'","lore":"北斗七星 · 帝国北方航向基准"},"zet_uma":{"cn":"开阳","latin":"Mizar","kind":"STAR","spec":"A","mag":2.27,"dist":"83光年","cls":"A型恒星","con":"大熊座","ra":"13h23m","dec":"+54°55'","lore":"北斗七星 · 帝国北方航向基准"},"eta_uma":{"cn":"摇光","latin":"Alkaid","kind":"STAR","spec":"B","mag":1.86,"dist":"104光年","cls":"B型恒星","con":"大熊座","ra":"13h47m","dec":"+49°18'","lore":"北斗七星 · 帝国北方航向基准"},"omi_uma":{"cn":"内阶一","latin":"Muscida","kind":"STAR","spec":"G","mag":3.35,"dist":"179光年","cls":"G型恒星","con":"大熊座","ra":"08h30m","dec":"+60°43'","lore":"北斗七星 · 帝国北方航向基准"},"iot_uma":{"cn":"上台一","latin":"Talitha","kind":"STAR","spec":"A","mag":3.14,"dist":"47光年","cls":"A型恒星","con":"大熊座","ra":"08h59m","dec":"+48°02'","lore":"北斗七星 · 帝国北方航向基准"},"lam_uma":{"cn":"中台一","latin":"Tania Bor.","kind":"STAR","spec":"A","mag":3.45,"dist":"138光年","cls":"A型恒星","con":"大熊座","ra":"10h17m","dec":"+42°54'","lore":"北斗七星 · 帝国北方航向基准"},"mu_uma":{"cn":"中台二","latin":"Tania Aus.","kind":"STAR","spec":"M","mag":3.05,"dist":"230光年","cls":"M型恒星","con":"大熊座","ra":"10h22m","dec":"+41°29'","lore":"北斗七星 · 帝国北方航向基准"},"psi_uma":{"cn":"太尊","latin":"Tai Zun","kind":"STAR","spec":"K","mag":3.01,"dist":"145光年","cls":"K型恒星","con":"大熊座","ra":"11h09m","dec":"+44°29'","lore":"北斗七星 · 帝国北方航向基准"},"alp_umi":{"cn":"北极星","latin":"Polaris","kind":"STAR","spec":"F","mag":1.98,"dist":"433光年","cls":"F型恒星","con":"小熊座","ra":"02h31m","dec":"+89°15'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"del_umi":{"cn":"勾陈二","latin":"Yildun","kind":"STAR","spec":"A","mag":4.35,"dist":"172光年","cls":"A型恒星","con":"小熊座","ra":"17h32m","dec":"+86°35'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"eps_umi":{"cn":"勾陈三","latin":"Eps UMi","kind":"STAR","spec":"G","mag":4.21,"dist":"300光年","cls":"G型恒星","con":"小熊座","ra":"16h45m","dec":"+82°02'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"zet_umi":{"cn":"勾陈四","latin":"Alifa","kind":"STAR","spec":"A","mag":4.29,"dist":"369光年","cls":"A型恒星","con":"小熊座","ra":"15h44m","dec":"+77°47'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"bet_umi":{"cn":"帝星","latin":"Kochab","kind":"STAR","spec":"K","mag":2.08,"dist":"131光年","cls":"K型恒星","con":"小熊座","ra":"14h50m","dec":"+74°09'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"gam_umi":{"cn":"太子","latin":"Pherkad","kind":"STAR","spec":"A","mag":3.05,"dist":"487光年","cls":"A型恒星","con":"小熊座","ra":"15h20m","dec":"+71°50'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"eta_umi":{"cn":"勾陈增九","latin":"Anwar","kind":"STAR","spec":"F","mag":4.95,"dist":"97光年","cls":"F型恒星","con":"小熊座","ra":"16h17m","dec":"+75°45'","lore":"天极枢轴 · 北极星勾陈一锚定北极"},"bet_cas":{"cn":"王良一","latin":"Caph","kind":"STAR","spec":"F","mag":2.27,"dist":"55光年","cls":"F型恒星","con":"仙后座","ra":"00h09m","dec":"+59°08'","lore":"拱极 W 形信标 · 银河主带导航星"},"alp_cas":{"cn":"王良四","latin":"Schedar","kind":"STAR","spec":"K","mag":2.23,"dist":"228光年","cls":"K型恒星","con":"仙后座","ra":"00h40m","dec":"+56°32'","lore":"拱极 W 形信标 · 银河主带导航星"},"gam_cas":{"cn":"策星","latin":"Navi","kind":"STAR","spec":"B","mag":2.47,"dist":"550光年","cls":"B型恒星","con":"仙后座","ra":"00h56m","dec":"+60°43'","lore":"拱极 W 形信标 · 银河主带导航星"},"del_cas":{"cn":"阁道三","latin":"Ruchbah","kind":"STAR","spec":"A","mag":2.68,"dist":"99光年","cls":"A型恒星","con":"仙后座","ra":"01h25m","dec":"+60°14'","lore":"拱极 W 形信标 · 银河主带导航星"},"eps_cas":{"cn":"阁道二","latin":"Segin","kind":"STAR","spec":"B","mag":3.38,"dist":"410光年","cls":"B型恒星","con":"仙后座","ra":"01h54m","dec":"+63°40'","lore":"拱极 W 形信标 · 银河主带导航星"},"alp_cyg":{"cn":"天津四","latin":"Deneb","kind":"STAR","spec":"A","mag":1.25,"dist":"2615光年","cls":"A型恒星","con":"天鹅座","ra":"20h41m","dec":"+45°16'","lore":"北十字 · 沿银河主轴展翼的灯塔"},"gam_cyg":{"cn":"天津一","latin":"Sadr","kind":"STAR","spec":"F","mag":2.2,"dist":"1800光年","cls":"F型恒星","con":"天鹅座","ra":"20h22m","dec":"+40°15'","lore":"北十字 · 沿银河主轴展翼的灯塔"},"bet_cyg":{"cn":"辇道增七","latin":"Albireo","kind":"STAR","spec":"K","mag":3.08,"dist":"430光年","cls":"K型恒星","con":"天鹅座","ra":"19h30m","dec":"+27°57'","lore":"北十字 · 沿银河主轴展翼的灯塔"},"del_cyg":{"cn":"天津二","latin":"Fawaris","kind":"STAR","spec":"B","mag":2.87,"dist":"165光年","cls":"B型恒星","con":"天鹅座","ra":"19h44m","dec":"+45°07'","lore":"北十字 · 沿银河主轴展翼的灯塔"},"eps_cyg":{"cn":"天津九","latin":"Gienah","kind":"STAR","spec":"K","mag":2.46,"dist":"73光年","cls":"K型恒星","con":"天鹅座","ra":"20h46m","dec":"+33°58'","lore":"北十字 · 沿银河主轴展翼的灯塔"},"zet_cyg":{"cn":"天津八","latin":"Zet Cyg","kind":"STAR","spec":"G","mag":3.2,"dist":"143光年","cls":"G型恒星","con":"天鹅座","ra":"21h12m","dec":"+30°13'","lore":"北十字 · 沿银河主轴展翼的灯塔"},"alp_lyr":{"cn":"织女一","latin":"Vega","kind":"STAR","spec":"A","mag":0.03,"dist":"25光年","cls":"A型恒星","con":"天琴座","ra":"18h36m","dec":"+38°47'","lore":"织女星所在 · 现代天文学零等星基准"},"bet_lyr":{"cn":"渐台二","latin":"Sheliak","kind":"STAR","spec":"B","mag":3.45,"dist":"960光年","cls":"B型恒星","con":"天琴座","ra":"18h50m","dec":"+33°21'","lore":"织女星所在 · 现代天文学零等星基准"},"gam_lyr":{"cn":"渐台三","latin":"Sulafat","kind":"STAR","spec":"B","mag":3.24,"dist":"620光年","cls":"B型恒星","con":"天琴座","ra":"18h58m","dec":"+32°41'","lore":"织女星所在 · 现代天文学零等星基准"},"del_lyr":{"cn":"渐台一","latin":"Del Lyr","kind":"STAR","spec":"M","mag":4.22,"dist":"740光年","cls":"M型恒星","con":"天琴座","ra":"18h54m","dec":"+36°53'","lore":"织女星所在 · 现代天文学零等星基准"},"zet_lyr":{"cn":"织女三","latin":"Zet Lyr","kind":"STAR","spec":"A","mag":4.34,"dist":"156光年","cls":"A型恒星","con":"天琴座","ra":"18h44m","dec":"+37°36'","lore":"织女星所在 · 现代天文学零等星基准"},"alp_aql":{"cn":"河鼓二","latin":"Altair","kind":"STAR","spec":"A","mag":0.77,"dist":"16.7光年","cls":"A型恒星","con":"天鹰座","ra":"19h50m","dec":"+08°52'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"gam_aql":{"cn":"河鼓三","latin":"Tarazed","kind":"STAR","spec":"K","mag":2.72,"dist":"395光年","cls":"K型恒星","con":"天鹰座","ra":"19h46m","dec":"+10°36'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"bet_aql":{"cn":"河鼓一","latin":"Alshain","kind":"STAR","spec":"G","mag":3.71,"dist":"45光年","cls":"G型恒星","con":"天鹰座","ra":"19h55m","dec":"+06°24'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"zet_aql":{"cn":"吴越","latin":"Okab","kind":"STAR","spec":"A","mag":2.99,"dist":"83光年","cls":"A型恒星","con":"天鹰座","ra":"19h05m","dec":"+13°51'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"del_aql":{"cn":"右旗三","latin":"Del Aql","kind":"STAR","spec":"F","mag":3.36,"dist":"51光年","cls":"F型恒星","con":"天鹰座","ra":"19h25m","dec":"+03°06'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"lam_aql":{"cn":"天弁七","latin":"Al Thal.","kind":"STAR","spec":"B","mag":3.43,"dist":"125光年","cls":"B型恒星","con":"天鹰座","ra":"19h06m","dec":"-04°52'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"the_aql":{"cn":"天桴一","latin":"The Aql","kind":"STAR","spec":"B","mag":3.23,"dist":"286光年","cls":"B型恒星","con":"天鹰座","ra":"20h11m","dec":"-00°49'","lore":"罗马军团金鹰 · 河鼓二牛郎星镇守"},"alp_tau":{"cn":"毕宿五","latin":"Aldebaran","kind":"STAR","spec":"K","mag":0.85,"dist":"65光年","cls":"K型恒星","con":"金牛座","ra":"04h35m","dec":"+16°30'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"bet_tau":{"cn":"五车五","latin":"Elnath","kind":"STAR","spec":"B","mag":1.65,"dist":"134光年","cls":"B型恒星","con":"金牛座","ra":"05h26m","dec":"+28°36'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"zet_tau":{"cn":"天关","latin":"Tianguan","kind":"STAR","spec":"B","mag":3.0,"dist":"440光年","cls":"B型恒星","con":"金牛座","ra":"05h37m","dec":"+21°08'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"gam_tau":{"cn":"毕宿四","latin":"Prima H.","kind":"STAR","spec":"K","mag":3.65,"dist":"154光年","cls":"K型恒星","con":"金牛座","ra":"04h19m","dec":"+15°37'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"eps_tau":{"cn":"毕宿一","latin":"Ain","kind":"STAR","spec":"K","mag":3.53,"dist":"147光年","cls":"K型恒星","con":"金牛座","ra":"04h28m","dec":"+19°10'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"eta_tau":{"cn":"昴宿六","latin":"Alcyone","kind":"STAR","spec":"B","mag":2.87,"dist":"440光年","cls":"B型恒星","con":"金牛座","ra":"03h47m","dec":"+24°06'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"lam_tau":{"cn":"毕宿八","latin":"Lam Tau","kind":"STAR","spec":"B","mag":3.47,"dist":"480光年","cls":"B型恒星","con":"金牛座","ra":"04h00m","dec":"+12°29'","lore":"黄道星门 · 毕宿五与昴星团闪耀"},"alp_gem":{"cn":"北河二","latin":"Castor","kind":"STAR","spec":"A","mag":1.58,"dist":"51光年","cls":"A型恒星","con":"双子座","ra":"07h34m","dec":"+31°53'","lore":"北河二与北河三 · 双子航海守护星"},"bet_gem":{"cn":"北河三","latin":"Pollux","kind":"STAR","spec":"K","mag":1.14,"dist":"34光年","cls":"K型恒星","con":"双子座","ra":"07h45m","dec":"+28°01'","lore":"北河二与北河三 · 双子航海守护星"},"gam_gem":{"cn":"井宿三","latin":"Alhena","kind":"STAR","spec":"A","mag":1.93,"dist":"109光年","cls":"A型恒星","con":"双子座","ra":"06h37m","dec":"+16°23'","lore":"北河二与北河三 · 双子航海守护星"},"mu_gem":{"cn":"井宿一","latin":"Tejat","kind":"STAR","spec":"M","mag":2.88,"dist":"232光年","cls":"M型恒星","con":"双子座","ra":"06h22m","dec":"+22°30'","lore":"北河二与北河三 · 双子航海守护星"},"eps_gem":{"cn":"井宿五","latin":"Mebsuta","kind":"STAR","spec":"G","mag":2.98,"dist":"840光年","cls":"G型恒星","con":"双子座","ra":"06h43m","dec":"+25°07'","lore":"北河二与北河三 · 双子航海守护星"},"del_gem":{"cn":"天樽二","latin":"Wasat","kind":"STAR","spec":"F","mag":3.53,"dist":"60光年","cls":"F型恒星","con":"双子座","ra":"07h20m","dec":"+21°58'","lore":"北河二与北河三 · 双子航海守护星"},"xi_gem":{"cn":"井宿四","latin":"Alzirr","kind":"STAR","spec":"F","mag":3.35,"dist":"59光年","cls":"F型恒星","con":"双子座","ra":"06h45m","dec":"+12°53'","lore":"北河二与北河三 · 双子航海守护星"},"alp_aur":{"cn":"五车二","latin":"Capella","kind":"STAR","spec":"G","mag":0.08,"dist":"43光年","cls":"G型恒星","con":"御夫座","ra":"05h16m","dec":"+45°59'","lore":"帝国战车御手 · 五车二巨星系统"},"bet_aur":{"cn":"五车三","latin":"Menkalinan","kind":"STAR","spec":"A","mag":1.9,"dist":"81光年","cls":"A型恒星","con":"御夫座","ra":"05h59m","dec":"+44°56'","lore":"帝国战车御手 · 五车二巨星系统"},"the_aur":{"cn":"五车四","latin":"Mahasim","kind":"STAR","spec":"A","mag":2.62,"dist":"166光年","cls":"A型恒星","con":"御夫座","ra":"05h59m","dec":"+37°12'","lore":"帝国战车御手 · 五车二巨星系统"},"iot_aur":{"cn":"五车一","latin":"Hassaleh","kind":"STAR","spec":"K","mag":2.69,"dist":"494光年","cls":"K型恒星","con":"御夫座","ra":"04h56m","dec":"+33°09'","lore":"帝国战车御手 · 五车二巨星系统"},"alp_leo":{"cn":"轩辕十四","latin":"Regulus","kind":"STAR","spec":"B","mag":1.35,"dist":"79光年","cls":"B型恒星","con":"狮子座","ra":"10h08m","dec":"+11°58'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"eta_leo":{"cn":"轩辕十三","latin":"Eta Leo","kind":"STAR","spec":"A","mag":3.52,"dist":"1270光年","cls":"A型恒星","con":"狮子座","ra":"10h07m","dec":"+16°45'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"gam_leo":{"cn":"轩辕十二","latin":"Algieba","kind":"STAR","spec":"K","mag":2.08,"dist":"130光年","cls":"K型恒星","con":"狮子座","ra":"10h19m","dec":"+19°50'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"zet_leo":{"cn":"轩辕十一","latin":"Adhafera","kind":"STAR","spec":"F","mag":3.44,"dist":"274光年","cls":"F型恒星","con":"狮子座","ra":"10h16m","dec":"+23°25'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"mu_leo":{"cn":"轩辕十","latin":"Rasalas","kind":"STAR","spec":"K","mag":3.88,"dist":"124光年","cls":"K型恒星","con":"狮子座","ra":"09h52m","dec":"+26°00'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"eps_leo":{"cn":"轩辕九","latin":"Eps Leo","kind":"STAR","spec":"G","mag":2.98,"dist":"247光年","cls":"G型恒星","con":"狮子座","ra":"09h45m","dec":"+23°46'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"del_leo":{"cn":"太微右垣四","latin":"Zosma","kind":"STAR","spec":"A","mag":2.56,"dist":"58光年","cls":"A型恒星","con":"狮子座","ra":"11h14m","dec":"+20°31'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"the_leo":{"cn":"太微右垣三","latin":"Chertan","kind":"STAR","spec":"A","mag":3.34,"dist":"165光年","cls":"A型恒星","con":"狮子座","ra":"11h14m","dec":"+15°25'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"bet_leo":{"cn":"五帝座一","latin":"Denebola","kind":"STAR","spec":"A","mag":2.14,"dist":"36光年","cls":"A型恒星","con":"狮子座","ra":"11h49m","dec":"+14°34'","lore":"王者星座 · 轩辕十四坐镇黄道之上"},"alp_vir":{"cn":"角宿一","latin":"Spica","kind":"STAR","spec":"B","mag":0.97,"dist":"250光年","cls":"B型恒星","con":"室女座","ra":"13h25m","dec":"-11°09'","lore":"角宿一主星 · 秋分点与室女星系团"},"gam_vir":{"cn":"太微左垣二","latin":"Porrima","kind":"STAR","spec":"F","mag":2.74,"dist":"38光年","cls":"F型恒星","con":"室女座","ra":"12h41m","dec":"-01°26'","lore":"角宿一主星 · 秋分点与室女星系团"},"eps_vir":{"cn":"太微左垣四","latin":"Vindemiatrix","kind":"STAR","spec":"G","mag":2.83,"dist":"110光年","cls":"G型恒星","con":"室女座","ra":"13h02m","dec":"+10°57'","lore":"角宿一主星 · 秋分点与室女星系团"},"del_vir":{"cn":"太微左垣三","latin":"Minelauva","kind":"STAR","spec":"M","mag":3.38,"dist":"198光年","cls":"M型恒星","con":"室女座","ra":"12h55m","dec":"+03°23'","lore":"角宿一主星 · 秋分点与室女星系团"},"zet_vir":{"cn":"角宿二","latin":"Heze","kind":"STAR","spec":"A","mag":3.37,"dist":"74光年","cls":"A型恒星","con":"室女座","ra":"13h34m","dec":"-00°35'","lore":"角宿一主星 · 秋分点与室女星系团"},"bet_vir":{"cn":"太微右垣一","latin":"Zavijava","kind":"STAR","spec":"F","mag":3.61,"dist":"36光年","cls":"F型恒星","con":"室女座","ra":"11h50m","dec":"+01°45'","lore":"角宿一主星 · 秋分点与室女星系团"},"eta_vir":{"cn":"太微左垣一","latin":"Zaniah","kind":"STAR","spec":"A","mag":3.89,"dist":"265光年","cls":"A型恒星","con":"室女座","ra":"12h19m","dec":"-00°40'","lore":"角宿一主星 · 秋分点与室女星系团"},"alp_boo":{"cn":"大角星","latin":"Arcturus","kind":"STAR","spec":"K","mag":-0.05,"dist":"37光年","cls":"K型恒星","con":"牧夫座","ra":"14h15m","dec":"+19°10'","lore":"大角星守护 · 北天最亮橙红巨星"},"eps_boo":{"cn":"梗河一","latin":"Izar","kind":"STAR","spec":"K","mag":2.37,"dist":"203光年","cls":"K型恒星","con":"牧夫座","ra":"14h44m","dec":"+27°04'","lore":"大角星守护 · 北天最亮橙红巨星"},"gam_boo":{"cn":"招摇","latin":"Seginus","kind":"STAR","spec":"A","mag":3.03,"dist":"87光年","cls":"A型恒星","con":"牧夫座","ra":"14h32m","dec":"+38°18'","lore":"大角星守护 · 北天最亮橙红巨星"},"del_boo":{"cn":"七公七","latin":"Del Boo","kind":"STAR","spec":"G","mag":3.47,"dist":"122光年","cls":"G型恒星","con":"牧夫座","ra":"15h15m","dec":"+33°18'","lore":"大角星守护 · 北天最亮橙红巨星"},"bet_boo":{"cn":"七公增五","latin":"Nekkar","kind":"STAR","spec":"G","mag":3.5,"dist":"225光年","cls":"G型恒星","con":"牧夫座","ra":"15h01m","dec":"+40°23'","lore":"大角星守护 · 北天最亮橙红巨星"},"eta_boo":{"cn":"右摄提一","latin":"Muphrid","kind":"STAR","spec":"G","mag":2.68,"dist":"37光年","cls":"G型恒星","con":"牧夫座","ra":"13h54m","dec":"+18°23'","lore":"大角星守护 · 北天最亮橙红巨星"},"alp_sco":{"cn":"心宿二","latin":"Antares","kind":"STAR","spec":"M","mag":0.96,"dist":"550光年","cls":"M型恒星","con":"天蝎座","ra":"16h29m","dec":"-26°25'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"bet_sco":{"cn":"房宿四","latin":"Acrab","kind":"STAR","spec":"B","mag":2.62,"dist":"404光年","cls":"B型恒星","con":"天蝎座","ra":"16h05m","dec":"-19°48'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"del_sco":{"cn":"房宿三","latin":"Dschubba","kind":"STAR","spec":"B","mag":2.32,"dist":"491光年","cls":"B型恒星","con":"天蝎座","ra":"16h00m","dec":"-22°37'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"pi_sco":{"cn":"房宿一","latin":"Fang","kind":"STAR","spec":"B","mag":2.89,"dist":"585光年","cls":"B型恒星","con":"天蝎座","ra":"15h58m","dec":"-26°06'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"sig_sco":{"cn":"心宿一","latin":"Alniyat","kind":"STAR","spec":"B","mag":2.89,"dist":"696光年","cls":"B型恒星","con":"天蝎座","ra":"16h21m","dec":"-25°35'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"tau_sco":{"cn":"心宿三","latin":"Paikauhale","kind":"STAR","spec":"B","mag":2.82,"dist":"470光年","cls":"B型恒星","con":"天蝎座","ra":"16h35m","dec":"-28°12'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"eps_sco":{"cn":"尾宿二","latin":"Larawag","kind":"STAR","spec":"K","mag":2.29,"dist":"64光年","cls":"K型恒星","con":"天蝎座","ra":"16h50m","dec":"-34°17'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"zet_sco":{"cn":"尾宿三","latin":"Zet Sco","kind":"STAR","spec":"K","mag":3.62,"dist":"150光年","cls":"K型恒星","con":"天蝎座","ra":"16h53m","dec":"-42°21'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"eta_sco":{"cn":"尾宿四","latin":"Eta Sco","kind":"STAR","spec":"F","mag":3.33,"dist":"73光年","cls":"F型恒星","con":"天蝎座","ra":"17h12m","dec":"-43°14'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"the_sco":{"cn":"尾宿五","latin":"Sargas","kind":"STAR","spec":"F","mag":1.87,"dist":"300光年","cls":"F型恒星","con":"天蝎座","ra":"17h37m","dec":"-42°59'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"kap_sco":{"cn":"尾宿七","latin":"Girtab","kind":"STAR","spec":"B","mag":2.41,"dist":"480光年","cls":"B型恒星","con":"天蝎座","ra":"17h42m","dec":"-39°01'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"lam_sco":{"cn":"尾宿八","latin":"Shaula","kind":"STAR","spec":"B","mag":1.63,"dist":"570光年","cls":"B型恒星","con":"天蝎座","ra":"17h33m","dec":"-37°06'","lore":"心宿二红超巨星 · 火星在天穹的对手"},"eps_sgr":{"cn":"箕宿三","latin":"Kaus Aus.","kind":"STAR","spec":"B","mag":1.85,"dist":"143光年","cls":"B型恒星","con":"人马座","ra":"18h24m","dec":"-34°23'","lore":"银心方向 · 银河系核心黑洞所在"},"del_sgr":{"cn":"箕宿二","latin":"Kaus Med.","kind":"STAR","spec":"K","mag":2.7,"dist":"348光年","cls":"K型恒星","con":"人马座","ra":"18h20m","dec":"-29°49'","lore":"银心方向 · 银河系核心黑洞所在"},"lam_sgr":{"cn":"斗宿二","latin":"Kaus Bor.","kind":"STAR","spec":"K","mag":2.81,"dist":"78光年","cls":"K型恒星","con":"人马座","ra":"18h27m","dec":"-25°25'","lore":"银心方向 · 银河系核心黑洞所在"},"gam_sgr":{"cn":"箕宿一","latin":"Alnasl","kind":"STAR","spec":"K","mag":2.99,"dist":"97光年","cls":"K型恒星","con":"人马座","ra":"18h05m","dec":"-30°25'","lore":"银心方向 · 银河系核心黑洞所在"},"sig_sgr":{"cn":"斗宿四","latin":"Nunki","kind":"STAR","spec":"B","mag":2.05,"dist":"228光年","cls":"B型恒星","con":"人马座","ra":"18h55m","dec":"-26°17'","lore":"银心方向 · 银河系核心黑洞所在"},"phi_sgr":{"cn":"斗宿一","latin":"Phi Sgr","kind":"STAR","spec":"B","mag":3.17,"dist":"239光年","cls":"B型恒星","con":"人马座","ra":"18h45m","dec":"-26°59'","lore":"银心方向 · 银河系核心黑洞所在"},"zet_sgr":{"cn":"斗宿六","latin":"Ascella","kind":"STAR","spec":"A","mag":2.59,"dist":"88光年","cls":"A型恒星","con":"人马座","ra":"19h02m","dec":"-29°52'","lore":"银心方向 · 银河系核心黑洞所在"},"tau_sgr":{"cn":"斗宿五","latin":"Tau Sgr","kind":"STAR","spec":"K","mag":3.32,"dist":"122光年","cls":"K型恒星","con":"人马座","ra":"19h06m","dec":"-27°40'","lore":"银心方向 · 银河系核心黑洞所在"},"alp_peg":{"cn":"室宿一","latin":"Markab","kind":"STAR","spec":"B","mag":2.49,"dist":"133光年","cls":"B型恒星","con":"飞马座","ra":"23h04m","dec":"+15°12'","lore":"秋季大四边形 · 深空航标起点"},"bet_peg":{"cn":"室宿二","latin":"Scheat","kind":"STAR","spec":"M","mag":2.42,"dist":"196光年","cls":"M型恒星","con":"飞马座","ra":"23h03m","dec":"+28°04'","lore":"秋季大四边形 · 深空航标起点"},"gam_peg":{"cn":"壁宿一","latin":"Algenib","kind":"STAR","spec":"B","mag":2.83,"dist":"390光年","cls":"B型恒星","con":"飞马座","ra":"00h13m","dec":"+15°11'","lore":"秋季大四边形 · 深空航标起点"},"eps_peg":{"cn":"危宿三","latin":"Enif","kind":"STAR","spec":"K","mag":2.39,"dist":"690光年","cls":"K型恒星","con":"飞马座","ra":"21h44m","dec":"+09°52'","lore":"秋季大四边形 · 深空航标起点"},"zet_peg":{"cn":"雷电一","latin":"Homam","kind":"STAR","spec":"B","mag":3.4,"dist":"204光年","cls":"B型恒星","con":"飞马座","ra":"22h41m","dec":"+10°49'","lore":"秋季大四边形 · 深空航标起点"},"eta_peg":{"cn":"离宫四","latin":"Matar","kind":"STAR","spec":"G","mag":2.94,"dist":"167光年","cls":"G型恒星","con":"飞马座","ra":"22h43m","dec":"+30°13'","lore":"秋季大四边形 · 深空航标起点"},"alp_and":{"cn":"壁宿二","latin":"Alpheratz","kind":"STAR","spec":"B","mag":2.06,"dist":"97光年","cls":"B型恒星","con":"仙女座","ra":"00h08m","dec":"+29°05'","lore":"通往 M31 仙女座大星系的星际走廊"},"bet_and":{"cn":"奎宿九","latin":"Mirach","kind":"STAR","spec":"M","mag":2.05,"dist":"197光年","cls":"M型恒星","con":"仙女座","ra":"01h09m","dec":"+35°37'","lore":"通往 M31 仙女座大星系的星际走廊"},"gam_and":{"cn":"天大将军一","latin":"Almach","kind":"STAR","spec":"K","mag":2.1,"dist":"355光年","cls":"K型恒星","con":"仙女座","ra":"02h03m","dec":"+42°19'","lore":"通往 M31 仙女座大星系的星际走廊"},"del_and":{"cn":"奎宿五","latin":"Del And","kind":"STAR","spec":"K","mag":3.27,"dist":"105光年","cls":"K型恒星","con":"仙女座","ra":"00h39m","dec":"+30°51'","lore":"通往 M31 仙女座大星系的星际走廊"},"alp_per":{"cn":"天船三","latin":"Mirfak","kind":"STAR","spec":"F","mag":1.79,"dist":"510光年","cls":"F型恒星","con":"英仙座","ra":"03h24m","dec":"+49°51'","lore":"大陵五食变星 · 英仙座流星雨源"},"bet_per":{"cn":"大陵五","latin":"Algol","kind":"STAR","spec":"B","mag":2.12,"dist":"90光年","cls":"B型恒星","con":"英仙座","ra":"03h08m","dec":"+40°57'","lore":"大陵五食变星 · 英仙座流星雨源"},"gam_per":{"cn":"天船二","latin":"Gam Per","kind":"STAR","spec":"G","mag":2.93,"dist":"243光年","cls":"G型恒星","con":"英仙座","ra":"03h04m","dec":"+53°30'","lore":"大陵五食变星 · 英仙座流星雨源"},"del_per":{"cn":"天船五","latin":"Del Per","kind":"STAR","spec":"B","mag":3.01,"dist":"520光年","cls":"B型恒星","con":"英仙座","ra":"03h42m","dec":"+47°47'","lore":"大陵五食变星 · 英仙座流星雨源"},"eps_per":{"cn":"卷舌二","latin":"Eps Per","kind":"STAR","spec":"B","mag":2.89,"dist":"640光年","cls":"B型恒星","con":"英仙座","ra":"03h57m","dec":"+40°00'","lore":"大陵五食变星 · 英仙座流星雨源"},"zet_per":{"cn":"卷舌四","latin":"Zet Per","kind":"STAR","spec":"B","mag":2.85,"dist":"750光年","cls":"B型恒星","con":"英仙座","ra":"03h54m","dec":"+31°53'","lore":"大陵五食变星 · 英仙座流星雨源"},"gam_dra":{"cn":"天棓四","latin":"Eltanin","kind":"STAR","spec":"K","mag":2.23,"dist":"154光年","cls":"K型恒星","con":"天龙座","ra":"17h56m","dec":"+51°29'","lore":"盘绕北天极 · 右枢曾是古北极星"},"bet_dra":{"cn":"天棓三","latin":"Rastaban","kind":"STAR","spec":"G","mag":2.79,"dist":"380光年","cls":"G型恒星","con":"天龙座","ra":"17h30m","dec":"+52°18'","lore":"盘绕北天极 · 右枢曾是古北极星"},"eta_dra":{"cn":"紫微左垣二","latin":"Athebyne","kind":"STAR","spec":"G","mag":2.74,"dist":"92光年","cls":"G型恒星","con":"天龙座","ra":"16h23m","dec":"+61°30'","lore":"盘绕北天极 · 右枢曾是古北极星"},"zet_dra":{"cn":"上弼","latin":"Aldhibah","kind":"STAR","spec":"B","mag":3.17,"dist":"330光年","cls":"B型恒星","con":"天龙座","ra":"17h08m","dec":"+65°42'","lore":"盘绕北天极 · 右枢曾是古北极星"},"iot_dra":{"cn":"左枢","latin":"Edasich","kind":"STAR","spec":"K","mag":3.29,"dist":"101光年","cls":"K型恒星","con":"天龙座","ra":"15h24m","dec":"+58°57'","lore":"盘绕北天极 · 右枢曾是古北极星"},"alp_dra":{"cn":"右枢","latin":"Thuban","kind":"STAR","spec":"A","mag":3.65,"dist":"303光年","cls":"A型恒星","con":"天龙座","ra":"14h04m","dec":"+64°22'","lore":"盘绕北天极 · 右枢曾是古北极星"},"kap_dra":{"cn":"少尉","latin":"Kap Dra","kind":"STAR","spec":"B","mag":3.87,"dist":"490光年","cls":"B型恒星","con":"天龙座","ra":"12h33m","dec":"+69°47'","lore":"盘绕北天极 · 右枢曾是古北极星"},"lam_dra":{"cn":"上辅","latin":"Giausar","kind":"STAR","spec":"M","mag":3.84,"dist":"333光年","cls":"M型恒星","con":"天龙座","ra":"11h31m","dec":"+69°19'","lore":"盘绕北天极 · 右枢曾是古北极星"},"alp_cru":{"cn":"十字架二","latin":"Acrux","kind":"STAR","spec":"B","mag":0.76,"dist":"321光年","cls":"B型恒星","con":"南十字座","ra":"12h26m","dec":"-63°05'","lore":"南天极指针 · 远洋航行圣十字信标"},"bet_cru":{"cn":"十字架三","latin":"Mimosa","kind":"STAR","spec":"B","mag":1.25,"dist":"280光年","cls":"B型恒星","con":"南十字座","ra":"12h47m","dec":"-59°41'","lore":"南天极指针 · 远洋航行圣十字信标"},"gam_cru":{"cn":"十字架一","latin":"Gacrux","kind":"STAR","spec":"M","mag":1.63,"dist":"89光年","cls":"M型恒星","con":"南十字座","ra":"12h31m","dec":"-57°06'","lore":"南天极指针 · 远洋航行圣十字信标"},"del_cru":{"cn":"十字架四","latin":"Imai","kind":"STAR","spec":"B","mag":2.79,"dist":"345光年","cls":"B型恒星","con":"南十字座","ra":"12h15m","dec":"-58°44'","lore":"南天极指针 · 远洋航行圣十字信标"},"alp_cen":{"cn":"南门二","latin":"Rigil Kent.","kind":"STAR","spec":"G","mag":-0.01,"dist":"4.37光年","cls":"G型恒星","con":"半人马座","ra":"14h39m","dec":"-60°50'","lore":"南门二三合星 · 距太阳最近恒星系"},"bet_cen":{"cn":"马腹一","latin":"Hadar","kind":"STAR","spec":"B","mag":0.61,"dist":"390光年","cls":"B型恒星","con":"半人马座","ra":"14h03m","dec":"-60°22'","lore":"南门二三合星 · 距太阳最近恒星系"},"the_cen":{"cn":"库楼三","latin":"Menkent","kind":"STAR","spec":"K","mag":2.06,"dist":"59光年","cls":"K型恒星","con":"半人马座","ra":"14h06m","dec":"-36°22'","lore":"南门二三合星 · 距太阳最近恒星系"},"gam_cen":{"cn":"库楼七","latin":"Muhlifain","kind":"STAR","spec":"A","mag":2.17,"dist":"130光年","cls":"A型恒星","con":"半人马座","ra":"12h41m","dec":"-48°57'","lore":"南门二三合星 · 距太阳最近恒星系"},"alp_car":{"cn":"老人星","latin":"Canopus","kind":"STAR","spec":"A","mag":-0.74,"dist":"310光年","cls":"A型恒星","con":"CAR","ra":"06h23m","dec":"-52°41'","lore":"帝国天穹星辰"},"alp_eri":{"cn":"水委一","latin":"Achernar","kind":"STAR","spec":"B","mag":0.46,"dist":"139光年","cls":"B型恒星","con":"ERI","ra":"01h37m","dec":"-57°14'","lore":"帝国天穹星辰"},"alp_psa":{"cn":"北落师门","latin":"Fomalhaut","kind":"STAR","spec":"A","mag":1.16,"dist":"25光年","cls":"A型恒星","con":"PSA","ra":"22h57m","dec":"-29°37'","lore":"帝国天穹星辰"},"alp_oph":{"cn":"候星","latin":"Rasalhague","kind":"STAR","spec":"A","mag":2.08,"dist":"49光年","cls":"A型恒星","con":"蛇夫座","ra":"17h34m","dec":"+12°33'","lore":"黄道第十三座 · 穿越银盘的古老星座"},"bet_oph":{"cn":"宗正一","latin":"Cebalrai","kind":"STAR","spec":"K","mag":2.77,"dist":"82光年","cls":"K型恒星","con":"蛇夫座","ra":"17h43m","dec":"+04°34'","lore":"黄道第十三座 · 穿越银盘的古老星座"},"eta_oph":{"cn":"宋星","latin":"Sabik","kind":"STAR","spec":"A","mag":2.43,"dist":"88光年","cls":"A型恒星","con":"蛇夫座","ra":"17h10m","dec":"-15°43'","lore":"黄道第十三座 · 穿越银盘的古老星座"},"zet_oph":{"cn":"韩星","latin":"Zet Oph","kind":"STAR","spec":"O","mag":2.56,"dist":"366光年","cls":"O型恒星","con":"蛇夫座","ra":"16h37m","dec":"-10°34'","lore":"黄道第十三座 · 穿越银盘的古老星座"},"del_oph":{"cn":"梁星","latin":"Yed Prior","kind":"STAR","spec":"M","mag":2.74,"dist":"171光年","cls":"M型恒星","con":"蛇夫座","ra":"16h14m","dec":"-03°41'","lore":"黄道第十三座 · 穿越银盘的古老星座"},"kap_oph":{"cn":"斛二","latin":"Kap Oph","kind":"STAR","spec":"K","mag":3.2,"dist":"91光年","cls":"K型恒星","con":"蛇夫座","ra":"16h57m","dec":"+09°22'","lore":"黄道第十三座 · 穿越银盘的古老星座"},"alp_crb":{"cn":"贯索四","latin":"Alphecca","kind":"STAR","spec":"A","mag":2.23,"dist":"75光年","cls":"A型恒星","con":"北冕座","ra":"15h34m","dec":"+26°42'","lore":"帝国北方桂冠 · 精致弧形星环"},"bet_crb":{"cn":"贯索三","latin":"Nusakan","kind":"STAR","spec":"F","mag":3.68,"dist":"112光年","cls":"F型恒星","con":"北冕座","ra":"15h27m","dec":"+29°06'","lore":"帝国北方桂冠 · 精致弧形星环"},"gam_crb":{"cn":"贯索五","latin":"Gam CrB","kind":"STAR","spec":"A","mag":3.84,"dist":"145光年","cls":"A型恒星","con":"北冕座","ra":"15h42m","dec":"+26°17'","lore":"帝国北方桂冠 · 精致弧形星环"},"del_crb":{"cn":"贯索六","latin":"Del CrB","kind":"STAR","spec":"G","mag":4.63,"dist":"165光年","cls":"G型恒星","con":"北冕座","ra":"15h49m","dec":"+26°04'","lore":"帝国北方桂冠 · 精致弧形星环"},"eps_crb":{"cn":"贯索七","latin":"Eps CrB","kind":"STAR","spec":"K","mag":4.15,"dist":"221光年","cls":"K型恒星","con":"北冕座","ra":"15h57m","dec":"+26°52'","lore":"帝国北方桂冠 · 精致弧形星环"},"the_crb":{"cn":"贯索二","latin":"The CrB","kind":"STAR","spec":"B","mag":4.14,"dist":"311光年","cls":"B型恒星","con":"北冕座","ra":"15h32m","dec":"+31°21'","lore":"帝国北方桂冠 · 精致弧形星环"},"alp_ari":{"cn":"娄宿三","latin":"Hamal","kind":"STAR","spec":"K","mag":2.0,"dist":"66光年","cls":"K型恒星","con":"白羊座","ra":"02h07m","dec":"+23°27'","lore":"黄道十二宫首宫 · 古春分点所在"},"bet_ari":{"cn":"娄宿一","latin":"Sheratan","kind":"STAR","spec":"A","mag":2.64,"dist":"59光年","cls":"A型恒星","con":"白羊座","ra":"01h54m","dec":"+20°48'","lore":"黄道十二宫首宫 · 古春分点所在"},"gam_ari":{"cn":"娄宿二","latin":"Mesarthim","kind":"STAR","spec":"A","mag":3.88,"dist":"164光年","cls":"A型恒星","con":"白羊座","ra":"01h53m","dec":"+19°17'","lore":"黄道十二宫首宫 · 古春分点所在"},"bet_lib":{"cn":"氐宿四","latin":"Zubenesch.","kind":"STAR","spec":"B","mag":2.61,"dist":"185光年","cls":"B型恒星","con":"天秤座","ra":"15h17m","dec":"-09°22'","lore":"正义之秤 · 古罗马秋分平衡象征"},"alp_lib":{"cn":"氐宿一","latin":"Zubenelg.","kind":"STAR","spec":"A","mag":2.75,"dist":"76光年","cls":"A型恒星","con":"天秤座","ra":"14h50m","dec":"-16°02'","lore":"正义之秤 · 古罗马秋分平衡象征"},"sig_lib":{"cn":"折威七","latin":"Brachium","kind":"STAR","spec":"M","mag":3.29,"dist":"288光年","cls":"M型恒星","con":"天秤座","ra":"15h04m","dec":"-25°16'","lore":"正义之秤 · 古罗马秋分平衡象征"},"gam_lib":{"cn":"氐宿三","latin":"Zubenelh.","kind":"STAR","spec":"K","mag":3.91,"dist":"163光年","cls":"K型恒星","con":"天秤座","ra":"15h35m","dec":"-14°47'","lore":"正义之秤 · 古罗马秋分平衡象征"},"bet_aqr":{"cn":"虚宿一","latin":"Sadalsuud","kind":"STAR","spec":"G","mag":2.91,"dist":"540光年","cls":"G型恒星","con":"宝瓶座","ra":"21h31m","dec":"-05°34'","lore":"天穹执水者 · 秋夜南天广袤星区"},"alp_aqr":{"cn":"危宿一","latin":"Sadalmelik","kind":"STAR","spec":"G","mag":2.96,"dist":"520光年","cls":"G型恒星","con":"宝瓶座","ra":"22h05m","dec":"-00°19'","lore":"天穹执水者 · 秋夜南天广袤星区"},"del_aqr":{"cn":"羽林军廿六","latin":"Skat","kind":"STAR","spec":"A","mag":3.27,"dist":"160光年","cls":"A型恒星","con":"宝瓶座","ra":"22h54m","dec":"-15°49'","lore":"天穹执水者 · 秋夜南天广袤星区"},"gam_aqr":{"cn":"坟墓二","latin":"Sadachbia","kind":"STAR","spec":"A","mag":3.84,"dist":"164光年","cls":"A型恒星","con":"宝瓶座","ra":"22h21m","dec":"-01°23'","lore":"天穹执水者 · 秋夜南天广袤星区"},"del_cap":{"cn":"垒壁阵四","latin":"Deneb Alg.","kind":"STAR","spec":"A","mag":2.87,"dist":"39光年","cls":"A型恒星","con":"摩羯座","ra":"21h47m","dec":"-16°07'","lore":"南回归线之宫 · 古冬至点坐标"},"bet_cap":{"cn":"牛宿一","latin":"Dabih","kind":"STAR","spec":"K","mag":3.08,"dist":"328光年","cls":"K型恒星","con":"摩羯座","ra":"20h21m","dec":"-14°46'","lore":"南回归线之宫 · 古冬至点坐标"},"alp_cap":{"cn":"牛宿二","latin":"Algedi","kind":"STAR","spec":"G","mag":3.57,"dist":"106光年","cls":"G型恒星","con":"摩羯座","ra":"20h18m","dec":"-12°32'","lore":"南回归线之宫 · 古冬至点坐标"},"zet_cap":{"cn":"燕星","latin":"Marakk","kind":"STAR","spec":"G","mag":3.74,"dist":"390光年","cls":"G型恒星","con":"摩羯座","ra":"21h26m","dec":"-22°24'","lore":"南回归线之宫 · 古冬至点坐标"},"bet_her":{"cn":"天市右垣一","latin":"Kornephoros","kind":"STAR","spec":"G","mag":2.77,"dist":"139光年","cls":"G型恒星","con":"武仙座","ra":"16h30m","dec":"+21°29'","lore":"拱顶石星群 · 藏有 M13 球状星团"},"zet_her":{"cn":"天纪二","latin":"Zet Her","kind":"STAR","spec":"G","mag":2.81,"dist":"35光年","cls":"G型恒星","con":"武仙座","ra":"16h41m","dec":"+31°36'","lore":"拱顶石星群 · 藏有 M13 球状星团"},"eta_her":{"cn":"七公四","latin":"Eta Her","kind":"STAR","spec":"G","mag":3.53,"dist":"112光年","cls":"G型恒星","con":"武仙座","ra":"16h42m","dec":"+38°55'","lore":"拱顶石星群 · 藏有 M13 球状星团"},"pi_her":{"cn":"女床一","latin":"Pi Her","kind":"STAR","spec":"K","mag":3.16,"dist":"377光年","cls":"K型恒星","con":"武仙座","ra":"17h15m","dec":"+36°48'","lore":"拱顶石星群 · 藏有 M13 球状星团"},"eps_her":{"cn":"天纪三","latin":"Eps Her","kind":"STAR","spec":"A","mag":3.92,"dist":"155光年","cls":"A型恒星","con":"武仙座","ra":"17h00m","dec":"+30°55'","lore":"拱顶石星群 · 藏有 M13 球状星团"},"alp_her":{"cn":"帝座","latin":"Rasalgethi","kind":"STAR","spec":"M","mag":3.06,"dist":"360光年","cls":"M型恒星","con":"武仙座","ra":"17h14m","dec":"+14°23'","lore":"拱顶石星群 · 藏有 M13 球状星团"},"alp_hya":{"cn":"星宿一","latin":"Alphard","kind":"STAR","spec":"K","mag":1.98,"dist":"177光年","cls":"K型恒星","con":"HYA","ra":"09h27m","dec":"-08°39'","lore":"帝国天穹星辰"},"bet_cet":{"cn":"土司空","latin":"Diphda","kind":"STAR","spec":"K","mag":2.04,"dist":"96光年","cls":"K型恒星","con":"CET","ra":"00h43m","dec":"-17°59'","lore":"帝国天穹星辰"},"alp_cet":{"cn":"天囷一","latin":"Menkar","kind":"STAR","spec":"M","mag":2.53,"dist":"249光年","cls":"M型恒星","con":"CET","ra":"03h02m","dec":"+04°05'","lore":"帝国天穹星辰"},"alp_psc":{"cn":"外屏七","latin":"Alrescha","kind":"STAR","spec":"A","mag":3.82,"dist":"151光年","cls":"A型恒星","con":"PSC","ra":"02h02m","dec":"+02°45'","lore":"帝国天穹星辰"}};
+const CREATURES = [{"id":"medusa","cn":"桂冠切伦科夫水母","latin":"Medusa Cherenkov","diet":"太阳风高能粒子与陈年星尘","habit":"靠吸食恒星耀斑发呆，开心时触手会放出切伦科夫蓝光，常被路过商船当免费信号塔。","speech":"GLOW!","cute":5,"fusion":5,"sprite":["....g.g.g.g.....","...ggggggggg....","...kccccccck....","..kc22222ccck...",".kc2211111ccck..",".kc11epek11cck..",".kc111111epcck..",".k33311111333k..","..kkkkkkkkkkk...","...kck.kck.kck..","..kc.k.kc.k.kck.","..k..kc..k..ck..","...k.k...ck..k..","..k..k....k..k..",".....k....k.....","................"]},{"id":"centurion_slime","cn":"百夫长三眼熔岩史莱姆","latin":"Limus Centurio","diet":"青铜螺母、陨石碎渣与微温等离子","habit":"自封本星第三军团长，每三秒打一个微型核聚变嗝，谁碰它头盔上的红羽毛就跟谁急。","speech":"AVE!","cute":5,"fusion":4,"sprite":[".....rrrrrr.....","....rrrrrrrr....","....kggggggk....","...kgg2222ggk...","..kk11111111kk..",".k122111111111k.",".k121ep1ep1ep1k.","k11111111111111k","k11111k11k11111k","k111111kk111111k","k31111111111113k","k33111111111133k",".k333333333333k.","..kkkkkkkkkkkk..","................","................"]},{"id":"temple_crab","cn":"神庙青铜寄居蟹","latin":"Pagurus Templi","diet":"废旧星盘齿轮与星际苔藓","habit":"把一座冒核聚变蓝光的小罗马神庙当房车背着满星乱跑，壳里藏满了发光陨石。","speech":"CLACK!","cute":4,"fusion":5,"sprite":[".......g........",".....ggggg......","...gggcccccgg...","..kkkkkkkkkkkk..","..kg.kg.kg.kgk..","..kgckgckgckgk..","..kg.kg.kg.kgk..",".kggggggggggggk.",".k111111111111k.","k11ep111111ep11k","kr111111111111rk","krrk33333333krrk",".kk.k.k..k.k.kk.","...k..k..k..k...","..k...k..k...k..","................"]},{"id":"astro_shroom","cn":"高脚荧光星尘菇","latin":"Fungus Astralis","diet":"宇宙背景微波与超新星余晖","habit":"一到磁暴天气就在星面跳罗马广场舞，菌盖亮度实时反映本星的核聚变输出功率。","speech":"BOING!","cute":5,"fusion":3,"sprite":["....kkkkkkkk....","..kk11c11c11kk..",".k1221cc11c211k.","k12111111111c11k","k11c11111c11111k","k33333333333333k",".kkkkkkkkkkkkkk.","....k222222k....","....k2ep2epk....","....k222222k....",".....k2332k.....",".....k2k.k2k....",".....k2k.k2k....","....k2k...k2k...","...kkk.....kkk..","................"]},{"id":"twin_owl","cn":"双头星官猫头鹰","latin":"Noctua Biceps","diet":"夜间流星尘与编码光脉冲","habit":"左脑算赤经，右脑算赤纬，两个脑袋经常因为闰秒误差互相啄羽毛，戴着单片青铜镜。","speech":"HOOT!","cute":4,"fusion":4,"sprite":[".k..k......k..k.",".k11k......k11k.","k1221k....k1221k","k1gg1k....k1cc1k","k1gepk....k1cpck","k11r1kkkkkk1r11k",".k111122221111k.",".k311222222113k.","k33112211221133k","k33112222221133k",".k311122221113k.","..k3311111133k..","...kk333333kk...","....kgk..kgk....","...kggk..kggk...","................"]},{"id":"mag_cactus","cn":"墨镜磁浮仙人掌","latin":"Cactus Magneticus","diet":"纯磁感线与高能光子","habit":"靠洛伦兹力终日飘在距星面三米高空晒日光浴，拒绝扎根，自称“自由磁极主义者”。","speech":"COOL!","cute":5,"fusion":4,"sprite":["......kkkk......",".....k1221k.....",".kk..k1211k..kk.","k11k.kkkkkk.k11k","k12kkcccccckk12k","k111kcckkcck111k",".kkk11111111kkk.","....k121113k....","....k111r13k....","....k121113k....",".....k1333k.....","......kkkk......","....cc....cc....","..cccc....cccc..",".....cccccc.....","................"]},{"id":"scribe_octo","cn":"八足抄经小章鱼","latin":"Octopus Scriba","diet":"星云冷氦气与墨水晶体","habit":"帝国天文馆外派书记员，能用八条触手同时抄写八份星图，但经常把自己打成死结。","speech":"SPQR!","cute":4,"fusion":4,"sprite":[".....g.gg.g.....","....gggggggg....","...k11222211k...","..k1221111111k..","..k11ep11ep11k..","..k1111111111k..","..k3111kk1113k..","...k33111133k...",".kk.kkkkkkkk.kk.","k11kk11k11kk11k.","k1k.k1k.k1k.k1k.",".k..k3k.k3k..kg.","....k3...k3..gg.","...k......k..g..","................","................"]},{"id":"solar_puff","cn":"日冕爆炸头毛球","latin":"Pilus Solaris","diet":"恒星黑子与甜味重氢","habit":"看似软萌其实体温五千度，一激动就会把整颗星球的极光吹成罗马凯旋门造型。","speech":"FUSIO!","cute":5,"fusion":5,"sprite":["....c..cc..c....","..c..gggggg..c..","....k222222k....","..kk22111122kk..",".k211111111112k.","k2111ep11ep1112k","k11111111111111k","k111111rr111111k","k21111111111112k",".k311111111113k.","..kk33111133kk..","....kk3333kk....",".....k1k.k1k....","....kggk.kggk...","................","................"]}];
+
+const BAYER4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5]
+];
+
+const GLYPHS = {
+  A:["010","101","111","101","101"], B:["110","101","110","101","110"],
+  C:["011","100","100","100","011"], E:["111","100","110","100","111"],
+  F:["111","100","110","100","100"], G:["011","100","101","101","011"],
+  H:["101","101","111","101","101"], I:["111","010","010","010","111"],
+  K:["101","101","110","101","101"], L:["100","100","100","100","111"],
+  N:["101","111","111","101","101"], O:["010","101","101","101","010"],
+  P:["110","101","110","100","100"], Q:["010","101","101","111","001"],
+  R:["110","101","110","101","101"], S:["011","100","010","001","110"],
+  T:["111","010","010","010","010"], U:["101","101","101","101","111"],
+  V:["101","101","101","101","010"], W:["101","101","111","111","101"],
+  "!":["010","010","010","000","010"]
+};
+
+// Exact 32-bit FNV-1a hash (matches Python star_deed._seed_int identically!)
+function seedInt(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+// Mulberry32 deterministic PRNG for visual stars/craters
+function makeRng(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function starPalette(entry, sid) {
+  const kind = entry.kind || "STAR";
+  const spec = entry.spec || "G";
+  if (kind === "SOL") return [[255,252,210],[255,214,96],[255,134,34],[168,46,16],[255,150,48]];
+  if (kind === "LUNA") return [[246,240,220],[206,196,172],[144,136,118],[68,62,54],[180,175,155]];
+  if (sid === "MARS") return [[255,186,140],[228,102,62],[166,52,34],[82,22,18],[230,88,52]];
+  if (sid === "IUPPITER") return [[255,236,194],[224,172,116],[174,104,62],[92,48,30],[230,168,96]];
+  if (sid === "SATURNUS") return [[255,244,198],[232,200,128],[176,140,74],[88,68,34],[242,206,118]];
+  if (sid === "VENUS") return [[255,248,214],[244,214,132],[204,154,72],[108,74,32],[255,220,120]];
+  if (kind === "DSO") return [[215,252,255],[84,234,250],[148,72,212],[48,24,88],[74,232,255]];
+  if (kind === "SAT") return [[210,245,255],[86,182,235],[42,112,176],[18,44,82],[58,242,255]];
+  const m = {
+    O:[[236,252,255],[126,226,255],[48,142,224],[18,54,118],[72,225,255]],
+    B:[[242,252,255],[156,234,255],[76,162,232],[26,68,128],[108,228,255]],
+    A:[[255,255,255],[218,236,255],[142,176,218],[58,78,116],[188,224,255]],
+    F:[[255,252,228],[248,228,166],[204,168,92],[102,78,38],[248,224,148]],
+    G:[[255,248,200],[248,206,98],[212,134,44],[112,58,18],[252,198,86]],
+    K:[[255,226,168],[246,156,72],[196,86,36],[98,34,18],[248,146,62]],
+    M:[[255,198,154],[238,98,62],[174,42,34],[82,16,18],[242,84,52]]
+  };
+  return m[spec] || m.G;
+}
+
+function creaturePalette(crId, starPal) {
+  const presets = {
+    medusa:          [[58,235,255],[178,252,255],[22,112,148]],
+    centurion_slime: [[255,128,42],[255,204,118],[168,48,18]],
+    temple_crab:     [[224,114,62],[255,182,128],[132,52,28]],
+    astro_shroom:    [[168,86,242],[232,188,255],[86,36,148]],
+    twin_owl:        [[198,154,86],[245,218,158],[108,76,36]],
+    mag_cactus:      [[74,212,126],[162,248,182],[32,118,64]],
+    scribe_octo:     [[218,76,146],[255,164,208],[124,32,78]],
+    solar_puff:      [[255,206,72],[255,246,186],[206,112,28]]
+  };
+  const [c1, c2, c3] = presets[crId] || [starPal[1], starPal[0], starPal[3]];
+  return {
+    k:[16,12,10], "1":c1, "2":c2, "3":c3,
+    e:[250,252,255], p:[14,14,22], g:[245,208,107], c:[58,242,255], r:[222,48,58]
+  };
+}
+
+function setPx(data, W, H, x, y, rgb) {
+  if (x < 0 || x >= W || y < 0 || y >= H) return;
+  const i = (y * W + x) * 4;
+  data[i] = rgb[0]; data[i+1] = rgb[1]; data[i+2] = rgb[2]; data[i+3] = 255;
+}
+
+function blitSprite(data, W, H, x0, y0, rows, cmap, flipX) {
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = flipX ? row[row.length - 1 - c] : row[c];
+      if (ch === "." || !cmap[ch]) continue;
+      setPx(data, W, H, x0 + c, y0 + r, cmap[ch]);
+    }
+  }
+}
+
+function drawPixelSpeech(data, W, H, x0, y0, text) {
+  const bw = text.length * 4 + 5, bh = 9;
+  for (let yy = y0; yy < y0 + bh; yy++) {
+    for (let xx = x0; xx < x0 + bw; xx++) {
+      const corner = (xx === x0 || xx === x0 + bw - 1) && (yy === y0 || yy === y0 + bh - 1);
+      if (corner) continue;
+      const border = (yy === y0 || yy === y0 + bh - 1 || xx === x0 || xx === x0 + bw - 1);
+      setPx(data, W, H, xx, yy, border ? [245,208,107] : [18,14,12]);
+    }
+  }
+  setPx(data, W, H, x0 + 3, y0 + bh, [245,208,107]);
+  setPx(data, W, H, x0 + 2, y0 + bh + 1, [245,208,107]);
+  let cx = x0 + 3;
+  for (const ch of text.toUpperCase()) {
+    const g = GLYPHS[ch];
+    if (g) {
+      for (let r = 0; r < 5; r++)
+        for (let c = 0; c < 3; c++)
+          if (g[r][c] === "1") setPx(data, W, H, cx + c, y0 + 2 + r, [58,242,255]);
+    }
+    cx += 4;
+  }
+}
+
+function renderDioramaCanvas(sid, entry) {
+  const DW = 140, DH = 155;
+  const cv = document.createElement("canvas");
+  cv.width = DW; cv.height = DH;
+  const ctx = cv.getContext("2d");
+  const imgData = ctx.createImageData(DW, DH);
+  const d = imgData.data;
+
+  const seed = seedInt(sid);
+  const rng = makeRng(seed);
+  const pal = starPalette(entry, sid);
+  const [c_hi, c_lt, c_md, c_dk, c_glow] = pal;
+  const cx = Math.floor(DW / 2), cy = Math.floor(DH / 2) + 12, rad = 44;
+
+  // 1. Background + Bayer nebula
+  for (let y = 0; y < DH; y++) {
+    for (let x = 0; x < DW; x++) {
+      const dbg = Math.hypot((x - cx) / 68, (y - cy) / 68);
+      const neb = Math.pow(Math.max(0, 1 - dbg), 1.9) * 0.55;
+      const bv = BAYER4[y & 3][x & 3] / 16.0;
+      if (neb > bv) {
+        setPx(d, DW, DH, x, y, [
+          Math.min(255, Math.floor(12 + c_glow[0] * 0.14)),
+          Math.min(255, Math.floor(10 + c_glow[1] * 0.14)),
+          Math.min(255, Math.floor(14 + c_glow[2] * 0.18))
+        ]);
+      } else {
+        setPx(d, DW, DH, x, y, [9, 7, 11]);
+      }
+    }
+  }
+
+  // 2. Background stars
+  for (let k = 0; k < 58; k++) {
+    const sx = 3 + Math.floor(rng() * (DW - 6));
+    const sy = 3 + Math.floor(rng() * (DH - 6));
+    const b = 0.35 + rng() * 0.65;
+    const col = rng() > 0.35 ? [Math.floor(245*b), Math.floor(232*b), Math.floor(205*b)]
+                             : [Math.floor(120*b), Math.floor(238*b), Math.floor(255*b)];
+    setPx(d, DW, DH, sx, sy, col);
+    if (b > 0.86) {
+      const dim = col.map(v => v >> 1);
+      setPx(d, DW, DH, sx-1, sy, dim); setPx(d, DW, DH, sx+1, sy, dim);
+      setPx(d, DW, DH, sx, sy-1, dim); setPx(d, DW, DH, sx, sy+1, dim);
+    }
+  }
+
+  // Distant mini-moon
+  if (rng() > 0.25) {
+    const mx = rng() > 0.5 ? 20 : DW - 22;
+    const my = 16 + Math.floor(rng() * 14);
+    const mr = 5 + Math.floor(rng() * 3);
+    for (let y = my - mr; y <= my + mr; y++) {
+      for (let x = mx - mr; x <= mx + mr; x++) {
+        if (Math.hypot(x - mx, y - my) <= mr) {
+          const lit = ((x - mx) * -0.6 + (y - my) * -0.6) / mr;
+          setPx(d, DW, DH, x, y, lit > 0.1 ? [232,210,152] : [98,78,46]);
+        }
+      }
+    }
+  }
+
+  const hasRing = (sid === "SATURNUS") || (entry.kind === "STAR" && (seed % 4 === 0));
+  const cosR = Math.cos(0.28), sinR = Math.sin(0.28);
+
+  // 3. Back half of ring
+  if (hasRing) {
+    for (let y = 0; y < DH; y++) {
+      for (let x = 0; x < DW; x++) {
+        const rx = (x - cx) * cosR - (y - cy) * sinR;
+        const ry = (x - cx) * sinR + (y - cy) * cosR;
+        if (ry >= 0) continue;
+        const rd = Math.hypot(rx / 64, ry / 15);
+        if (rd >= 0.72 && rd <= 1.02) {
+          setPx(d, DW, DH, x, y, (rd >= 0.78 && rd <= 0.85) ? [58,220,238] : [210,168,78]);
+        }
+      }
+    }
+  }
+
+  // 4. Bayer-dithered Globe + Plasma Rim
+  const ramp = [c_dk, c_md, c_lt, c_hi];
+  for (let y = 0; y < DH; y++) {
+    for (let x = 0; x < DW; x++) {
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+      const bv = BAYER4[y & 3][x & 3] / 16.0;
+      if (dist > rad && dist <= rad + 3.2) {
+        if ((rad + 3.2 - dist) / 3.2 > bv) setPx(d, DW, DH, x, y, c_glow);
+      } else if (dist <= rad) {
+        const nx = dx / rad, ny = dy / rad;
+        const nz = Math.sqrt(Math.max(0, 1 - (dist / rad) ** 2));
+        const lamb = Math.max(0, Math.min(1, -0.52 * nx - 0.58 * ny + 0.62 * nz));
+        let tex = 0;
+        if (sid === "IUPPITER" || sid === "SATURNUS") tex = 0.14 * Math.sin(ny * 16 + 0.5 * Math.sin(nx * 5));
+        else if (entry.kind === "STAR" || entry.kind === "SOL") tex = 0.12 * Math.sin(nx * 10 + (seed % 7)) * Math.cos(ny * 10 - (seed % 5)) + 0.06 * Math.sin((nx + ny) * 18);
+        else tex = 0.08 * Math.sin(nx * 8) * Math.sin(ny * 8);
+        const val = Math.max(0, Math.min(0.999, lamb + tex));
+        const lvl = val * 3.0;
+        let idx = Math.floor(lvl);
+        if (lvl - idx > bv) idx = Math.min(3, idx + 1);
+        setPx(d, DW, DH, x, y, ramp[idx]);
+      }
+    }
+  }
+
+  // Craters / spots
+  const nFeat = (entry.kind === "LUNA" || entry.kind === "PLANET") ? 6 : 4;
+  for (let k = 0; k < nFeat; k++) {
+    const fx = cx + Math.floor((rng() * 2 - 1) * (rad - 12));
+    const fy = cy + Math.floor((rng() * 2 - 1) * (rad - 13));
+    const fr = 3 + Math.floor(rng() * 4);
+    if (Math.hypot(fx - cx, fy - cy) + fr < rad - 2) {
+      for (let y = fy - fr; y <= fy + fr; y++) {
+        for (let x = fx - fr; x <= fx + fr; x++) {
+          const df = Math.hypot(x - fx, y - fy);
+          if (df <= fr && df >= fr - 1.2) setPx(d, DW, DH, x, y, c_dk);
+          else if (df < fr - 1.2 && x > fx) setPx(d, DW, DH, x, y, c_md);
+        }
+      }
+    }
+  }
+
+  // Dark bronze outline
+  for (let y = 0; y < DH; y++) {
+    for (let x = 0; x < DW; x++) {
+      const dist = Math.hypot(x - cx, y - cy);
+      if (dist >= rad - 1.0 && dist <= rad + 0.3) setPx(d, DW, DH, x, y, [28,20,12]);
+    }
+  }
+
+  // Front half of ring
+  if (hasRing) {
+    for (let y = 0; y < DH; y++) {
+      for (let x = 0; x < DW; x++) {
+        const rx = (x - cx) * cosR - (y - cy) * sinR;
+        const ry = (x - cx) * sinR + (y - cy) * cosR;
+        if (ry < 0) continue;
+        const rd = Math.hypot(rx / 64, ry / 15);
+        if (rd >= 0.72 && rd <= 1.02) {
+          setPx(d, DW, DH, x, y, (rd >= 0.78 && rd <= 0.85) ? [58,242,255] : [245,208,107]);
+        }
+      }
+    }
+  }
+
+  // 5. Roman-Fusion Outpost Beacon & SPQR Flag
+  const bx = cx - 22;
+  const by = cy - Math.floor(Math.sqrt(Math.max(0, rad * rad - 22 * 22))) - 12;
+  const outpost = [
+    "....rrrrr...","....rrgrr...","....rrrrr...","....g.......",
+    "...gcg......","...g2g......","..ggggg.....","..g.c.g.....",
+    "..g.c.g.....","..g.c.g.....",".ggggggg....","kkkkkkkkk..."
+  ];
+  blitSprite(d, DW, DH, bx, by, outpost, {k:[18,12,8],g:[245,208,107],"2":[255,244,195],c:[58,242,255],r:[214,42,54]}, false);
+
+  // 6. Main Weird Creature + Speech Bubble
+  const mainCr = CREATURES[seed % CREATURES.length];
+  const cr1x = cx - 4, cr1y = cy - rad - 13;
+  blitSprite(d, DW, DH, cr1x, cr1y, mainCr.sprite, creaturePalette(mainCr.id, pal), false);
+  drawPixelSpeech(d, DW, DH, cr1x + 12, cr1y - 10, mainCr.speech);
+
+  // 7. Companion Weird Creature
+  const compCr = CREATURES[(seed + 3) % CREATURES.length];
+  const cr2x = cx + 22;
+  const cr2y = cy - Math.floor(Math.sqrt(Math.max(0, rad * rad - 26 * 26))) - 12;
+  blitSprite(d, DW, DH, cr2x, cr2y, compCr.sprite, creaturePalette(compCr.id, pal), true);
+
+  ctx.putImageData(imgData, 0, 0);
+  return { canvas: cv, mainCr, compCr, pal };
+}
+
+function renderCreatureIcon(cr, pal) {
+  const cv = document.createElement("canvas");
+  cv.width = 16; cv.height = 16;
+  const ctx = cv.getContext("2d");
+  const img = ctx.createImageData(16, 16);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++)
+      setPx(img.data, 16, 16, x, y, [24, 18, 14]);
+  blitSprite(img.data, 16, 16, 0, 0, cr.sprite, creaturePalette(cr.id, pal), false);
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
+function renderPoster(sid, numStr, dateStr, ownerStr) {
+  const entry = CATALOG[sid] || CATALOG["alp_cma"];
+  const realSid = CATALOG[sid] ? sid : "alp_cma";
+  const cv = document.getElementById("workCanvas");
+  const ctx = cv.getContext("2d");
+  const PW = 1080, PH = 704;
+
+  const GOLD = "#f5d06b", BRASS = "#b0883a", BRASS_DK = "#4c381a",
+        PLASMA = "#3af2ff", PLASMA_DK = "#146072", REACTOR = "#ff842a",
+        MARBLE = "#e8deca", MUTED = "#968462", PANEL = "#120d09";
+
+  ctx.fillStyle = "#0b0806";
+  ctx.fillRect(0, 0, PW, PH);
+
+  // Double brass frame + corner rivets
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3;
+  ctx.strokeRect(10.5, 10.5, PW - 21, PH - 21);
+  ctx.strokeStyle = PLASMA_DK; ctx.lineWidth = 1;
+  ctx.strokeRect(18.5, 18.5, PW - 37, PH - 37);
+  ctx.fillStyle = GOLD;
+  for (const [rx, ry] of [[24,24],[PW-25,24],[24,PH-25],[PW-25,PH-25]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Header bar
+  ctx.fillStyle = PANEL; ctx.fillRect(20, 20, PW - 41, 46);
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(20, 66); ctx.lineTo(PW - 21, 66); ctx.stroke();
+
+  const serial = `SPQR-MMXXVI-${numStr}`;
+  ctx.textBaseline = "top";
+  ctx.font = 'bold 22px "Noto Serif SC","Songti SC",serif';
+  ctx.fillStyle = GOLD;
+  ctx.fillText("S.P.Q.R. · 帝国核聚变星契证书", 34, 31);
+  ctx.font = 'bold 17px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillStyle = PLASMA;
+  ctx.fillText(`NO. ${serial}`, PW - 285, 34);
+
+  // Left: 4x crisp upscaled pixel diorama
+  const { canvas: dio, mainCr, compCr, pal } = renderDioramaCanvas(realSid, entry);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(dio, 28, 74, 560, 620);
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 2;
+  ctx.strokeRect(27, 73, 562, 622);
+
+  // Right: Dossier panel
+  const rx0 = 602, ry0 = 74, rw = PW - 26 - rx0, rh = PH - 26 - ry0;
+  ctx.fillStyle = PANEL; ctx.fillRect(rx0, ry0, rw, rh);
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 2;
+  ctx.strokeRect(rx0, ry0, rw, rh);
+
+  ctx.font = 'bold 34px "Noto Serif SC","Songti SC",serif';
+  ctx.fillStyle = GOLD;
+  ctx.fillText(entry.cn, rx0 + 18, ry0 + 14);
+
+  ctx.font = 'bold 19px Georgia,serif';
+  ctx.fillStyle = PLASMA;
+  ctx.fillText(entry.latin.toUpperCase(), rx0 + 18, ry0 + 58);
+
+  ctx.font = '15px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = REACTOR;
+  ctx.fillText(`星主: ${ownerStr} · 帝国公民    封赏日: ${dateStr}`, rx0 + 18, ry0 + 86);
+
+  ctx.strokeStyle = BRASS_DK; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(rx0 + 14, ry0 + 114); ctx.lineTo(rx0 + rw - 14, ry0 + 114); ctx.stroke();
+
+  // Section I: Real Astro Telemetry
+  ctx.font = 'bold 21px "Noto Serif SC","Songti SC",serif';
+  ctx.fillStyle = GOLD;
+  ctx.fillText("Ⅰ. 真实天文档案", rx0 + 18, ry0 + 122);
+
+  const magStr = (entry.mag >= 0 ? "+" : "") + Number(entry.mag).toFixed(2);
+  const rows = [
+    `视星等: ${magStr} 等      类型: ${entry.cls}`,
+    `距  离: ${entry.dist}      星区: ${entry.con}`,
+    `赤  经: ${entry.ra}      赤纬: ${entry.dec}`,
+    `简  评: ${entry.lore.slice(0, 22)}`
+  ];
+  ctx.font = '17px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = MARBLE;
+  let yy = ry0 + 154;
+  for (const r of rows) {
+    ctx.fillText(r, rx0 + 20, yy);
+    yy += 27;
+  }
+
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(rx0 + 14, yy + 6); ctx.lineTo(rx0 + rw - 14, yy + 6); ctx.stroke();
+
+  // Section II: Weird Creature Ecology Card
+  yy += 16;
+  ctx.font = 'bold 21px "Noto Serif SC","Songti SC",serif';
+  ctx.fillStyle = PLASMA;
+  ctx.fillText("Ⅱ. 原住民奇异生物图鉴", rx0 + 18, yy);
+  yy += 34;
+
+  const crIcon = renderCreatureIcon(mainCr, pal);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(crIcon, rx0 + 20, yy, 80, 80);
+  ctx.strokeStyle = PLASMA; ctx.lineWidth = 2;
+  ctx.strokeRect(rx0 + 19, yy - 1, 82, 82);
+
+  ctx.font = 'bold 22px "Noto Serif SC","Songti SC",serif';
+  ctx.fillStyle = GOLD;
+  ctx.fillText(mainCr.cn, rx0 + 114, yy + 2);
+
+  ctx.font = 'bold 15px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillStyle = MUTED;
+  ctx.fillText(mainCr.latin, rx0 + 114, yy + 32);
+
+  const cute = "★".repeat(mainCr.cute) + "☆".repeat(5 - mainCr.cute);
+  const fus = "★".repeat(mainCr.fusion) + "☆".repeat(5 - mainCr.fusion);
+  ctx.font = '14px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = REACTOR;
+  ctx.fillText(`卖萌: ${cute}   耐聚变: ${fus}`, rx0 + 114, yy + 56);
+
+  yy += 94;
+  ctx.font = '17px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = GOLD;
+  ctx.fillText(`主食: ${mainCr.diet}`, rx0 + 20, yy);
+  yy += 28;
+  ctx.fillStyle = MARBLE;
+  for (let off = 0; off < mainCr.habit.length; off += 21) {
+    ctx.fillText(mainCr.habit.slice(off, off + 21), rx0 + 20, yy);
+    yy += 25;
+  }
+
+  // Footer
+  ctx.font = '14px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = MUTED;
+  ctx.fillText(`同星伴生生物: ${compCr.cn} (${compCr.latin})`, rx0 + 20, ry0 + rh - 54);
+  ctx.fillStyle = "#1c140c"; ctx.fillRect(rx0 + 18, ry0 + rh - 30, rw - 36, 22);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(rx0 + 18, ry0 + rh - 30, rw - 36, 22);
+  ctx.fillStyle = GOLD;
+  ctx.fillText("ASTRA IMPERII · 帝国核聚变星盘永久封赏认证", rx0 + 30, ry0 + rh - 26);
+
+  const dataUrl = cv.toDataURL("image/png");
+  document.getElementById("posterImg").src = dataUrl;
+  document.getElementById("dlBtn").href = dataUrl;
+  document.getElementById("dlBtn").download = `${realSid}_imperial_deed.png`;
+  document.getElementById("topSerial").textContent = `NO. ${serial}`;
+  document.title = `${entry.cn} · 帝国核聚变星契`;
+
+  // Mobile readable bio mirror below image
+  document.getElementById("mobileBio").innerHTML = `
+    <div><b>星体：</b>${entry.cn} (${entry.latin}) · ${entry.cls} · ${entry.dist}</div>
+    <div><b>原住民奇异生物：</b>${mainCr.cn} (<i>${mainCr.latin}</i>)</div>
+    <div><b>主食：</b>${mainCr.diet}</div>
+    <div><b>生态记录：</b>${mainCr.habit}</div>
+    <div><b>伴生生物：</b>${compCr.cn}</div>
+  `;
+}
+
+function renderGallery(ids, ownerStr) {
+  const box = document.getElementById("galleryBox");
+  const grid = document.getElementById("galleryGrid");
+  box.style.display = "block";
+  document.getElementById("galleryTitle").textContent = `♛ ${ownerStr} 的帝国星域收藏 (${ids.length})`;
+  grid.innerHTML = "";
+  for (const id of ids) {
+    const e = CATALOG[id];
+    if (!e) continue;
+    const { canvas, mainCr } = renderDioramaCanvas(id, e);
+    const a = document.createElement("a");
+    a.className = "g-card";
+    a.href = `?s=${encodeURIComponent(id)}&o=${encodeURIComponent(ownerStr)}`;
+    a.innerHTML = `<img src="${canvas.toDataURL("image/png")}"><div class="gn">${e.cn}</div><div class="gc">${mainCr.cn.slice(0,6)}</div>`;
+    grid.appendChild(a);
+  }
+}
+
+// Parse compact QR URL parameters: ?s=alp_cma&n=0001&d=261129&o=GAVI (or ?g=id1,id2,...)
+const qs = new URLSearchParams(location.search);
+let sid = qs.get("s") || qs.get("id") || "alp_cma";
+const numStr = (qs.get("n") || "0001").padStart(4, "0");
+let rawDate = qs.get("d") || "261129";
+const dateStr = rawDate.length === 6 ? `20${rawDate.slice(0,2)}-${rawDate.slice(2,4)}-${rawDate.slice(4,6)}` : rawDate;
+const ownerStr = qs.get("o") || "GAVI";
+const galParam = qs.get("g");
+
+renderPoster(sid, numStr, dateStr, ownerStr);
+if (galParam) {
+  const gIds = galParam.split(",").filter(x => CATALOG[x]);
+  if (gIds.length > 0) renderGallery(gIds, ownerStr);
+}
+
+document.getElementById("randBtn").addEventListener("click", () => {
+  const keys = Object.keys(CATALOG);
+  const pick = keys[Math.floor(Math.random() * keys.length)];
+  const n = String(1 + Math.floor(Math.random() * 999)).padStart(4, "0");
+  renderPoster(pick, n, dateStr, ownerStr);
+});
+</script>
+</body>
+</html>
